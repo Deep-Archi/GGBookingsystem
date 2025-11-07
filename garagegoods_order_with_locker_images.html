@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>GarageGoods — Order Delivery & Pickup</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <!-- Leaflet -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+
+  <style>
+    /* ===== POSTER-STYLE GREEN DESIGN SYSTEM (aligned with seller onboarding) ===== */
+
+    :root {
+      --green-main: #0d5c3d;
+      --mustard: #f6b21a;
+      --brick-red: #d44b2a;
+      --cream: #f6ead5;
+      --charcoal: #131313;
+      --accent-blue: #2051a8;
+
+      --text-primary: #131313;
+      --text-secondary: #666a73;
+
+      --radius-card: 4px;
+      --radius-pill: 999px;
+      --radius-input: 4px;
+      --spacing-xs: 8px;
+      --spacing-sm: 16px;
+      --spacing-md: 24px;
+      --spacing-lg: 40px;
+      --spacing-xl: 64px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--cream);
+      color: var(--text-primary);
+      font: 16px/1.6 system-ui, -apple-system, Segoe UI, Roboto, Arial,
+        sans-serif;
+    }
+
+    /* ===== Header band (same vibe as onboarding) ===== */
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: var(--green-main);
+      color: var(--cream);
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+      padding: var(--spacing-md) var(--spacing-lg);
+      border-bottom: 3px solid var(--charcoal);
+    }
+
+    @media (min-width: 768px) {
+      header {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    @media (max-width: 767px) {
+      header {
+        padding: var(--spacing-sm) var(--spacing-md);
+        gap: var(--spacing-xs);
+      }
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--cream);
+      font-weight: 700;
+      font-size: 1.05rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .logo-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 4px;
+      background: var(--mustard);
+      color: var(--charcoal);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 1.2rem;
+    }
+
+    .header-tagline {
+      font-size: 0.8rem;
+      opacity: 0.85;
+    }
+
+    .mode-flow {
+      display: flex;
+      align-items: center;
+      gap: var(--spacing-xs);
+      flex-wrap: wrap;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .mode-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: var(--radius-card);
+      border: 2px solid var(--cream);
+      background: rgba(255, 255, 255, 0.1);
+      font-weight: 700;
+      font-size: 0.75rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .mode-pill span.dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      display: grid;
+      place-items: center;
+      font-size: 0.7rem;
+      font-weight: 900;
+    }
+
+    /* ===== Page layout ===== */
+
+    main {
+      padding: var(--spacing-lg) var(--spacing-md);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      width: 100%;
+    }
+
+    @media (max-width: 640px) {
+      main {
+        padding: var(--spacing-md) var(--spacing-sm);
+      }
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1100px;
+    }
+
+    .card {
+      width: 100%;
+      background: var(--cream);
+      border: 3px solid var(--charcoal);
+      margin: 0 auto var(--spacing-lg);
+      overflow: hidden;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--spacing-sm);
+      padding: var(--spacing-lg) var(--spacing-xl);
+      background: var(--green-main);
+      color: var(--cream);
+      border-bottom: 3px solid var(--charcoal);
+    }
+
+    .card-head .title {
+      color: var(--cream);
+      font-size: clamp(1.5rem, 4vw, 2.3rem);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin: 0;
+    }
+
+    .card-head .badge {
+      padding: 8px 12px;
+      border-radius: var(--radius-card);
+      background: var(--mustard);
+      color: var(--charcoal);
+      font-weight: 800;
+      font-size: 0.8rem;
+      border: 2px solid var(--charcoal);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+    }
+
+    .body {
+      padding: var(--spacing-xl) var(--spacing-lg);
+    }
+
+    @media (max-width: 640px) {
+      .card-head {
+        padding: var(--spacing-md) var(--spacing-lg);
+      }
+      .body {
+        padding: var(--spacing-lg) var(--spacing-md);
+      }
+      .card {
+        border-radius: var(--radius-input);
+      }
+    }
+
+    /* ===== Contact + tabs ===== */
+
+    .intro {
+      margin-bottom: var(--spacing-md);
+    }
+
+    .intro h2 {
+      font-size: 1.1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .intro p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      max-width: 580px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--spacing-sm);
+      margin-bottom: var(--spacing-md);
+    }
+
+    @media (max-width: 720px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label {
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: var(--spacing-sm) 0 var(--spacing-xs);
+      display: block;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    input[type="text"],
+    input[type="tel"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: var(--radius-input);
+      border: 2px solid var(--charcoal);
+      background: var(--cream);
+      font-size: 1rem;
+      color: var(--text-primary);
+      transition: all 0.2s ease;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: var(--text-secondary);
+      opacity: 0.7;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--green-main);
+      border-width: 3px;
+      background: #fff;
+    }
+
+    textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+
+    .field-error {
+      font-size: 0.8rem;
+      color: var(--brick-red);
+      margin-top: 4px;
+      min-height: 16px;
+    }
+
+    .field-wrap.error input,
+    .field-wrap.error textarea,
+    .field-wrap.error select {
+      border-color: var(--brick-red);
+    }
+
+    /* Option tabs (3 methods) */
+
+    .option-tabs {
+      margin-top: var(--spacing-sm);
+      margin-bottom: var(--spacing-md);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .option-tab {
+      appearance: none;
+      border: 2px solid var(--charcoal);
+      background: var(--cream);
+      border-radius: var(--radius-card);
+      padding: 10px 14px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .option-tab .emoji {
+      font-size: 1.1rem;
+    }
+
+    .option-tab.active {
+      background: var(--mustard);
+      border-color: var(--charcoal);
+    }
+
+    .option-tab:focus-visible {
+      outline: 3px solid var(--charcoal);
+      outline-offset: 2px;
+    }
+
+    /* ===== Map + locker list ===== */
+
+    .map-shell {
+      margin-bottom: var(--spacing-md);
+    }
+
+    .map-shell h3 {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    .map-shell p {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .map-layout {
+      display: grid;
+      grid-template-columns: 1.8fr 1.2fr;
+      gap: var(--spacing-sm);
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .map-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    #map {
+      width: 100%;
+      height: 380px;
+      border-radius: var(--radius-card);
+      border: 3px solid var(--charcoal);
+      position: relative;
+      overflow: hidden;
+      background: #ddd;
+    }
+
+    @media (max-width: 640px) {
+      #map {
+        height: 320px;
+      }
+    }
+
+    .legend {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 400;
+      background: var(--cream);
+      border: 3px solid var(--charcoal);
+      border-radius: var(--radius-card);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .legend-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .dot.me {
+      background: var(--accent-blue);
+    }
+
+    .dot.locker {
+      background: var(--green-main);
+    }
+
+    .dot.radius {
+      background: rgba(19, 19, 19, 0.2);
+    }
+
+    .locker-panel {
+      border-radius: var(--radius-card);
+      border: 3px solid var(--charcoal);
+      background: var(--cream);
+      padding: var(--spacing-sm);
+      max-height: 380px;
+      overflow: auto;
+    }
+
+    .locker-panel h4 {
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .locker-panel p {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .locker-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .locker-item {
+      border-radius: 10px;
+      border: 2px solid var(--charcoal);
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .locker-item:hover {
+      transform: translateY(-1px);
+    }
+
+    .locker-item.active {
+      background: var(--mustard);
+    }
+
+    .locker-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .locker-name {
+      font-weight: 700;
+    }
+
+    .locker-meta {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .locker-tag {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      border-radius: var(--radius-pill);
+      padding: 4px 8px;
+      border: 1px solid var(--charcoal);
+      background: var(--cream);
+      white-space: nowrap;
+    }
+
+    .location-readout {
+      margin-top: 6px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    /* ===== Method panels ===== */
+
+    .method-panel {
+      display: none;
+      border-radius: var(--radius-card);
+      border: 3px solid var(--charcoal);
+      padding: var(--spacing-sm);
+      background: #fff;
+      margin-bottom: var(--spacing-md);
+    }
+
+    .method-panel.active {
+      display: block;
+    }
+
+    .method-panel h3 {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 4px;
+    }
+
+    .method-panel p {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .time-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      margin-bottom: 4px;
+    }
+
+    .time-option {
+      border-radius: var(--radius-pill);
+      border: 2px solid var(--charcoal);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      background: var(--cream);
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .time-option:hover {
+      transform: translateY(-1px);
+    }
+
+    .time-option.selected {
+      background: var(--green-main);
+      color: var(--cream);
+    }
+
+    .helper-note {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* ===== Summary & confirm bar ===== */
+
+    .summary-bar {
+      border-top: 3px solid var(--charcoal);
+      background: var(--mustard);
+      padding: var(--spacing-md) var(--spacing-xl);
+      display: flex;
+      flex-direction: column;
+      gap: var(--spacing-sm);
+    }
+
+    @media (min-width: 720px) {
+      .summary-bar {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+      }
+    }
+
+    .summary-block {
+      font-size: 0.86rem;
+      color: var(--charcoal);
+    }
+
+    .summary-block strong {
+      font-weight: 800;
+    }
+
+    .summary-line {
+      margin-bottom: 2px;
+    }
+
+    .summary-line:last-child {
+      margin-bottom: 0;
+    }
+
+    .summary-fee {
+      margin-top: 4px;
+      font-weight: 800;
+    }
+
+    .btn {
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      padding: 14px 28px;
+      border-radius: var(--radius-card);
+      font-weight: 800;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 3px solid var(--charcoal);
+      background: var(--green-main);
+      color: var(--cream);
+      width: 100%;
+      max-width: 260px;
+    }
+
+    .btn:hover {
+      transform: scale(1.02);
+      background: #0a4a30;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:focus-visible {
+      outline: 3px solid var(--charcoal);
+      outline-offset: 3px;
+    }
+
+    @media (min-width: 640px) {
+      .btn {
+        width: auto;
+      }
+    }
+
+    /* ===== Toast ===== */
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--brick-red);
+      color: var(--cream);
+      padding: 12px 18px;
+      border-radius: var(--radius-card);
+      border: 3px solid var(--charcoal);
+      z-index: 10000;
+      font-weight: 600;
+      font-size: 0.9rem;
+      max-width: 320px;
+      display: none;
+    }
+
+    .toast.visible {
+      display: block;
+      animation: slideIn 0.25s ease;
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .toast {
+        right: 16px;
+        left: 16px;
+        max-width: none;
+      }
+    }
+
+    .toast-close {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-size: 1.1rem;
+      cursor: pointer;
+      margin-left: 8px;
+    }
+
+    /* ===== Modal (simple poster-style confirmation) ===== */
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 10001;
+    }
+
+    .modal-backdrop.visible {
+      display: flex;
+    }
+
+    .modal {
+      width: min(420px, 94vw);
+      background: var(--cream);
+      border-radius: var(--radius-card);
+      border: 3px solid var(--charcoal);
+      padding: var(--spacing-md);
+    }
+
+    .modal h3 {
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .modal p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .modal-summary {
+      border-radius: var(--radius-card);
+      border: 2px solid var(--charcoal);
+      padding: 10px;
+      background: #fff;
+      font-size: 0.86rem;
+      margin-bottom: 10px;
+    }
+
+    .modal-summary div {
+      margin-bottom: 4px;
+    }
+
+    .modal-summary div:last-child {
+      margin-bottom: 0;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .btn-secondary {
+      background: var(--cream);
+      color: var(--green-main);
+    }
+
+    .btn-secondary:hover {
+      background: #f3e4c7;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="#" class="logo">
+      <div class="logo-mark">G</div>
+      <div>
+        GarageGoods
+        <div class="header-tagline">Quiet, code-compliant cottage-food handoffs</div>
+      </div>
+    </a>
+    <nav class="mode-flow" aria-label="Order step">
+      <div class="mode-pill">
+        <span class="dot">1</span> Choose method
+      </div>
+      <div class="mode-pill">
+        <span class="dot">2</span> Set map &amp; time
+      </div>
+      <div class="mode-pill">
+        <span class="dot">3</span> Confirm
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <div class="shell">
+      <section class="card" aria-label="GarageGoods order delivery & pickup">
+        <div class="card-head">
+          <h1 class="title">Order Delivery &amp; Pickup</h1>
+          <span class="badge">Demo</span>
+        </div>
+
+        <div class="body">
+          <div class="intro">
+            <h2>How would you like to get your order?</h2>
+            <p>
+              Choose between <strong>Home Delivery</strong>, a nearby
+              <strong>Neighborhood Locker</strong>, or a scheduled
+              <strong>GarageLocker</strong> pickup. We’ll thread everything through
+              quiet, HOA-friendly windows.
+            </p>
+          </div>
+
+          <!-- Contact info -->
+          <div class="grid-2">
+            <div class="field-wrap" id="wrap-name">
+              <label for="name">Name</label>
+              <input
+                id="name"
+                type="text"
+                placeholder="Your full name"
+                autocomplete="name"
+              />
+              <div class="field-error" id="error-name"></div>
+            </div>
+            <div class="field-wrap" id="wrap-phone">
+              <label for="phone">Phone</label>
+              <input
+                id="phone"
+                type="tel"
+                placeholder="For quiet arrival texts"
+                autocomplete="tel"
+              />
+              <div class="field-error" id="error-phone"></div>
+            </div>
+          </div>
+
+          <!-- Method tabs -->
+          <div
+            class="option-tabs"
+            role="tablist"
+            aria-label="Fulfillment method"
+          >
+            <button
+              class="option-tab active"
+              data-method="home_delivery"
+              role="tab"
+              aria-selected="true"
+              aria-controls="panel-home"
+            >
+              <span class="emoji">🏡</span>
+              Home Delivery
+            </button>
+            <button
+              class="option-tab"
+              data-method="locker_delivery"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-locker"
+            >
+              <span class="emoji">📮</span>
+              Neighborhood Locker
+            </button>
+            <button
+              class="option-tab"
+              data-method="garage_locker"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-garage"
+            >
+              <span class="emoji">🚪</span>
+              GarageLocker
+            </button>
+          </div>
+
+          <!-- Shared map: user selects location; lockers are visible on map -->
+          <section class="map-shell" aria-label="Map for delivery location">
+            <h3>Set your location on the map</h3>
+            <p>
+              Drag the <strong>blue pin</strong> to your doorway or curb. Nearby
+              <strong>Neighborhood Lockers</strong> are shown as green pins, and
+              listed on the right. You can use the same map for both
+              <em>Home Delivery</em> and <em>Neighborhood Locker</em>.
+            </p>
+
+            <div class="map-layout">
+              <div id="map">
+                <div class="legend">
+                  <div class="legend-row">
+                    <span class="dot me"></span> You
+                  </div>
+                  <div class="legend-row">
+                    <span class="dot locker"></span> Neighborhood locker
+                  </div>
+                  <div class="legend-row">
+                    <span class="dot radius"></span> Approx. 2-mile radius
+                  </div>
+                </div>
+              </div>
+
+              <aside class="locker-panel" aria-label="Nearby lockers">
+                <h4>Nearby Neighborhood Lockers</h4>
+                <p>
+                  Tap a locker to preview it on the map and (for the
+                  <strong>Locker</strong> option) attach it to your order.
+                </p>
+                <div class="locker-list" id="locker-list"></div>
+                <div class="location-readout" id="location-readout">
+                  Pin is at: <strong>setting up&hellip;</strong>
+                </div>
+              </aside>
+            </div>
+          </section>
+
+          <!-- HOME DELIVERY PANEL -->
+          <section
+            class="method-panel active"
+            id="panel-home"
+            data-method-panel="home_delivery"
+            role="tabpanel"
+            aria-labelledby="Home Delivery"
+          >
+            <h3>Home Delivery</h3>
+            <p>
+              A neighborhood courier brings your order directly to the point you pin
+              on the map above, within a quiet, timed window.
+            </p>
+
+            <div class="field-wrap" id="wrap-address">
+              <label for="address">Delivery address (optional, helps courier)</label>
+              <textarea
+                id="address"
+                placeholder="Street, unit, any special notes you’d like on the label"
+              ></textarea>
+              <div class="field-error" id="error-address"></div>
+            </div>
+
+            <label>Delivery window</label>
+            <div class="time-grid" data-time-for="home_delivery">
+              <button
+                type="button"
+                class="time-option"
+                data-time-value="Today · 4–5 PM"
+              >
+                Today · 4–5 PM
+              </button>
+              <button
+                type="button"
+                class="time-option"
+                data-time-value="Today · 5–6 PM"
+              >
+                Today · 5–6 PM
+              </button>
+              <button
+                type="button"
+                class="time-option"
+                data-time-value="Today · 6–7 PM"
+              >
+                Today · 6–7 PM
+              </button>
+              <button
+                type="button"
+                class="time-option"
+                data-time-value="Tomorrow · 10–12 AM"
+              >
+                Tomorrow · 10–12 AM
+              </button>
+            </div>
+            <div class="field-error" id="error-home_time"></div>
+
+            <p class="helper-note">
+              Your driver will text on the number you provided; they’ll use your map
+              pin as the primary target and this address as a backup.
+            </p>
+          </section>
+
+          <!-- LOCKER PANEL -->
+          <section
+            class="method-panel"
+            id="panel-locker"
+            data-method-panel="locker_delivery"
+            role="tabpanel"
+          >
+            <h3>Neighborhood Locker Pickup</h3>
+            <p>
+              We’ll load your order into a nearby <strong>GarageGoods Locker</strong>.
+              You can arrive anytime within your chosen pickup window.
+            </p>
+
+            <div class="field-wrap" id="wrap-locker">
+              <label for="locker-select">Selected locker</label>
+              <select id="locker-select">
+                <option value="">Choose from the map &amp; list above…</option>
+              </select>
+              <div class="field-error" id="error-locker"></div>
+            </div>
+
+            <label>Pickup window</label>
+            <div class="time-grid" data-time-for="locker_delivery">
+              <button
+                type="button"
+                class="time-option"
+                data-time-value="Today · 5–9 PM (locker)"
+              >
+                Today · 5–9 PM
+              </button>
+              <button
+                type="button"
+                class="time-option"
+                data-time-value="Today · 7–10 PM (locker)"
+              >
+                Today · 7–10 PM
+              </button>
+              <button
+                type="button"
+                class="time-option"
+                data-time-value="Tomorrow · 4–9 PM (locker)"
+              >
+                Tomorrow · 4–9 PM
+              </button>
+            </div>
+            <div class="field-error" id="error-locker_time"></div>
+
+            <p class="helper-note">
+              Once your order is loaded, you’ll receive a one-time locker code and a
+              tiny map link. Lockers are lit and camera-monitored, but feel
+              delightfully low-key.
+            </p>
+          </section>
+
+          <!-- GARAGELOCKER PANEL -->
+          <section
+            class="method-panel"
+            id="panel-garage"
+            data-method-panel="garage_locker"
+            role="tabpanel"
+          >
+            <h3>GarageLocker Pickup</h3>
+            <p>
+              Pick up directly from the seller’s <strong>GarageLocker</strong> during
+              a quiet, scheduled window. Perfect for ultra-local, low-traffic
+              handoffs.
+            </p>
+
+            <p class="helper-note">
+              Seller GarageLocker location:
+              <strong>123 Oak Street, Austin, TX 78704</strong>
+              (you’ll get detailed directions after confirming).
+            </p>
+
+            <label>GarageLocker arrival slot (30 min)</label>
+            <div class="time-grid" data-time-for="garage_locker">
+              <button
+                type="button"
+                class="time-option"
+                data-time-value="Today · 4:00–4:30 PM"
+              >
+                4:00–4:30 PM
+              </button>
+              <button
+                type="button"
+                class="time-option"
+                data-time-value="Today · 4:30–5:00 PM"
+              >
+                4:30–5:00 PM
+              </button>
+              <button
+                type="button"
+                class="time-option"
+                data-time-value="Today · 5:00–5:30 PM"
+              >
+                5:00–5:30 PM
+              </button>
+              <button
+                type="button"
+                class="time-option"
+                data-time-value="Today · 5:30–6:00 PM"
+              >
+                5:30–6:00 PM
+              </button>
+            </div>
+            <div class="field-error" id="error-garage_time"></div>
+
+            <p class="helper-note">
+              Please arrive only during your selected window and avoid blocking
+              driveways or sidewalks. The GarageLocker is designed to keep everything
+              tidy, quiet, and HOA-safe.
+            </p>
+          </section>
+        </div>
+
+        <!-- Summary & confirm -->
+        <div class="summary-bar" aria-label="Order summary">
+          <div class="summary-block">
+            <div class="summary-line">
+              Method:
+              <strong id="summary-method">Home Delivery</strong>
+            </div>
+            <div class="summary-line">
+              Location:
+              <strong id="summary-location">Pin not set yet</strong>
+            </div>
+            <div class="summary-line">
+              Time:
+              <strong id="summary-time">No window selected</strong>
+            </div>
+            <div class="summary-fee" id="summary-fee">
+              Delivery / pickup fee: <strong>$3.50</strong>
+            </div>
+          </div>
+          <button class="btn" id="confirm-button" type="button">
+            <span>Confirm Order</span> <span>✅</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Toast -->
+  <div class="toast" id="toast">
+    <span id="toast-text">Please fix the highlighted fields.</span>
+    <button
+      type="button"
+      class="toast-close"
+      aria-label="Dismiss message"
+      id="toast-close"
+    >
+      ×
+    </button>
+  </div>
+
+  <!-- Confirmation modal -->
+  <div
+    class="modal-backdrop"
+    id="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div class="modal">
+      <h3 id="modal-title">You’re all set!</h3>
+      <p>
+        Your GarageGoods handoff is locked in. We’ll keep it quiet, legal, and
+        neighbor-friendly.
+      </p>
+      <div class="modal-summary">
+        <div>
+          <strong>Method:</strong>
+          <span id="modal-method"></span>
+        </div>
+        <div>
+          <strong>Location:</strong>
+          <span id="modal-location"></span>
+        </div>
+        <div>
+          <strong>Time:</strong>
+          <span id="modal-time"></span>
+        </div>
+        <div>
+          <strong>Contact:</strong>
+          <span id="modal-contact"></span>
+        </div>
+      </div>
+      <p>
+        You’ll receive a confirmation text and any necessary locker codes or
+        GarageLocker notes shortly after.
+      </p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="modal-close-2">
+          Close
+        </button>
+        <button type="button" class="btn" id="modal-close-1">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===== Simple state for this single-page UI =====
+    const state = {
+      method: "home_delivery",
+      name: "",
+      phone: "",
+      address: "",
+      userLocation: null, // { lat, lng }
+      selectedLockerId: "",
+      timeSelections: {
+        home_delivery: "",
+        locker_delivery: "",
+        garage_locker: "",
+      },
+    };
+
+    const methodLabels = {
+      home_delivery: "Home Delivery",
+      locker_delivery: "Neighborhood Locker",
+      garage_locker: "GarageLocker Pickup",
+    };
+
+    const methodFees = {
+      home_delivery: "$3.50",
+      locker_delivery: "Free",
+      garage_locker: "Free",
+    };
+
+    // ===== Map + lockers (Leaflet) =====
+    let map, userMarker, radiusCircle;
+    const lockerMarkers = {};
+    const lockers = [
+      {
+        id: "oakwood",
+        name: "Oakwood Locker – 0.4 mi",
+        distance: "0.4 mi",
+        lat: 30.271,
+        lng: -97.7435,
+        image: "oakwood-locker.jpg.png"
+      },
+      {
+        id: "maple",
+        name: "Maple Green Locker – 0.7 mi",
+        distance: "0.7 mi",
+        lat: 30.266,
+        lng: -97.739,
+        image: "maple-green-locker.jpg.png"
+      },
+      {
+        id: "creek",
+        name: "South Creek Locker – 1.1 mi",
+        distance: "1.1 mi",
+        lat: 30.259,
+        lng: -97.749,
+        image: "south-creek-locker.jpg.png"
+      },
+    ];
+
+    function initMap() {
+      const mapEl = document.getElementById("map");
+      if (!mapEl || typeof L === "undefined") return;
+
+      const defaultLat = 30.2672;
+      const defaultLng = -97.7431;
+
+      map = L.map("map", { zoomControl: true }).setView(
+        [defaultLat, defaultLng],
+        13
+      );
+
+      L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+        {
+          attribution: "&copy; OpenStreetMap & CARTO",
+          subdomains: "abcd",
+          maxZoom: 19,
+        }
+      ).addTo(map);
+
+      const meIcon = L.divIcon({
+        className: "",
+        html: '<div style="width:18px;height:18px;border-radius:50%;background:#2051A8;border:2px solid #fff;box-shadow:0 0 0 2px rgba(32,81,168,.25);"></div>',
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+      });
+
+      userMarker = L.marker([defaultLat, defaultLng], {
+        draggable: true,
+        icon: meIcon,
+      }).addTo(map);
+
+      radiusCircle = L.circle([defaultLat, defaultLng], {
+        radius: 1609.344 * 2,
+        color: "#131313",
+        weight: 1,
+        opacity: 0.35,
+        fillColor: "#131313",
+        fillOpacity: 0.08,
+      }).addTo(map);
+
+      state.userLocation = { lat: defaultLat, lng: defaultLng };
+      updateLocationReadout();
+
+      userMarker.on("dragend", (e) => {
+        const ll = e.target.getLatLng();
+        state.userLocation = { lat: ll.lat, lng: ll.lng };
+        radiusCircle.setLatLng(ll);
+        updateLocationReadout();
+        updateSummary();
+      });
+
+      map.on("click", (e) => {
+        userMarker.setLatLng(e.latlng);
+        state.userLocation = { lat: e.latlng.lat, lng: e.latlng.lng };
+        radiusCircle.setLatLng(e.latlng);
+        updateLocationReadout();
+        updateSummary();
+      });
+
+      // Lockers with images in popups
+      lockers.forEach((locker) => {
+        const icon = L.divIcon({
+          className: "",
+          html: '<div style="width:18px;height:18px;border-radius:50%;background:#0D5C3D;border:2px solid #fff;box-shadow:0 0 0 2px rgba(13,92,61,.25);"></div>',
+          iconSize: [18, 18],
+          iconAnchor: [9, 9],
+        });
+        const marker = L.marker([locker.lat, locker.lng], { icon }).addTo(map);
+
+        const imgHtml = locker.image
+          ? `<br/><img src="${locker.image}" alt="${locker.name} photo" style="margin-top:6px;width:160px;max-width:100%;border-radius:4px;border:2px solid #131313;display:block;" />`
+          : "";
+
+        marker.bindPopup(
+          `
+            <strong>${locker.name}</strong><br/>
+            <small>Tap “Neighborhood Locker” to attach this to your order.</small>
+            ${imgHtml}
+          `
+        );
+
+        marker.on("click", () => {
+          selectLocker(locker.id, true);
+        });
+        lockerMarkers[locker.id] = marker;
+      });
+
+      // Leaflet sometimes needs a tiny delay to size correctly
+      setTimeout(() => {
+        map.invalidateSize();
+      }, 200);
+    }
+
+    function updateLocationReadout() {
+      const el = document.getElementById("location-readout");
+      if (!el || !state.userLocation) return;
+      const { lat, lng } = state.userLocation;
+      el.innerHTML =
+        "Pin set to approx: <strong>" +
+        lat.toFixed(4) +
+        ", " +
+        lng.toFixed(4) +
+        "</strong> · Austin area";
+    }
+
+    function populateLockerUI() {
+      const list = document.getElementById("locker-list");
+      const select = document.getElementById("locker-select");
+      if (!list || !select) return;
+
+      list.innerHTML = "";
+      select.innerHTML =
+        '<option value="">Choose from the map &amp; list above…</option>';
+
+      lockers.forEach((locker) => {
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "locker-item";
+        item.dataset.lockerId = locker.id;
+        item.innerHTML = `
+          <div class="locker-main">
+            <div class="locker-name">${locker.name}</div>
+            <div class="locker-meta">Approx. ${locker.distance} from your pin</div>
+          </div>
+          <div class="locker-tag">Select</div>
+        `;
+        item.addEventListener("click", () => {
+          selectLocker(locker.id, true);
+          if (lockerMarkers[locker.id]) {
+            lockerMarkers[locker.id].openPopup();
+          }
+        });
+        list.appendChild(item);
+
+        const opt = document.createElement("option");
+        opt.value = locker.id;
+        opt.textContent = locker.name;
+        select.appendChild(opt);
+      });
+
+      select.addEventListener("change", (e) => {
+        const id = e.target.value;
+        if (!id) return;
+        selectLocker(id, false);
+        if (lockerMarkers[id]) {
+          lockerMarkers[id].openPopup();
+          map.setView(lockerMarkers[id].getLatLng(), 14);
+        }
+      });
+    }
+
+    function selectLocker(id, fromUI) {
+      state.selectedLockerId = id;
+
+      // highlight list items
+      const items = document.querySelectorAll(".locker-item");
+      items.forEach((item) => {
+        item.classList.toggle(
+          "active",
+          item.dataset.lockerId === state.selectedLockerId
+        );
+      });
+
+      // sync select
+      const select = document.getElementById("locker-select");
+      if (select && select.value !== id) {
+        select.value = id;
+      }
+
+      clearFieldError("locker");
+      updateSummary();
+      if (fromUI) {
+        // Also toggle to locker tab if they're not on it yet
+        if (state.method !== "locker_delivery") {
+          setMethod("locker_delivery");
+        }
+      }
+    }
+
+    // ===== Tabs / method switching =====
+    function initTabs() {
+      const tabs = document.querySelectorAll(".option-tab");
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const method = tab.dataset.method;
+          setMethod(method);
+        });
+        tab.addEventListener("keydown", (e) => {
+          if (e.key === " " || e.key === "Enter") {
+            e.preventDefault();
+            setMethod(tab.dataset.method);
+          }
+        });
+      });
+    }
+
+    function setMethod(method) {
+      if (!method || !methodLabels[method]) return;
+      state.method = method;
+
+      const tabs = document.querySelectorAll(".option-tab");
+      tabs.forEach((tab) => {
+        const isActive = tab.dataset.method === method;
+        tab.classList.toggle("active", isActive);
+        tab.setAttribute("aria-selected", isActive ? "true" : "false");
+      });
+
+      const panels = document.querySelectorAll(".method-panel");
+      panels.forEach((panel) => {
+        const isActive = panel.dataset.methodPanel === method;
+        panel.classList.toggle("active", isActive);
+      });
+
+      updateSummary();
+    }
+
+    // ===== Form / time selection =====
+    function initFormBindings() {
+      const nameInput = document.getElementById("name");
+      const phoneInput = document.getElementById("phone");
+      const addressInput = document.getElementById("address");
+
+      if (nameInput) {
+        nameInput.addEventListener("input", () => {
+          state.name = nameInput.value.trim();
+          clearFieldError("name");
+        });
+      }
+      if (phoneInput) {
+        phoneInput.addEventListener("input", () => {
+          state.phone = phoneInput.value.trim();
+          clearFieldError("phone");
+        });
+      }
+      if (addressInput) {
+        addressInput.addEventListener("input", () => {
+          state.address = addressInput.value.trim();
+        });
+      }
+
+      // Time selectors
+      document.querySelectorAll(".time-grid").forEach((grid) => {
+        const methodKey = grid.dataset.timeFor;
+        grid.addEventListener("click", (e) => {
+          const btn = e.target.closest(".time-option");
+          if (!btn) return;
+          grid
+            .querySelectorAll(".time-option")
+            .forEach((b) => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          const value = btn.dataset.timeValue || btn.textContent.trim();
+          state.timeSelections[methodKey] = value;
+          clearTimeError(methodKey);
+          updateSummary();
+        });
+      });
+    }
+
+    // ===== Summary =====
+    function updateSummary() {
+      const methodLabel = methodLabels[state.method] || "Unknown";
+      const summaryMethod = document.getElementById("summary-method");
+      const summaryLocation = document.getElementById("summary-location");
+      const summaryTime = document.getElementById("summary-time");
+      const summaryFee = document.getElementById("summary-fee");
+
+      if (summaryMethod) summaryMethod.textContent = methodLabel;
+
+      let locationText = "Pin not set yet";
+      if (state.method === "home_delivery") {
+        if (state.userLocation) {
+          locationText =
+            "Home near " +
+            state.userLocation.lat.toFixed(4) +
+            ", " +
+            state.userLocation.lng.toFixed(4);
+        }
+      } else if (state.method === "locker_delivery") {
+        const locker = lockers.find((l) => l.id === state.selectedLockerId);
+        locationText = locker
+          ? locker.name
+          : "Choose a Neighborhood Locker above";
+      } else if (state.method === "garage_locker") {
+        locationText = "GarageLocker · 123 Oak Street, Austin, TX 78704";
+      }
+      if (summaryLocation) summaryLocation.textContent = locationText;
+
+      const timeValue = state.timeSelections[state.method] || "No window selected";
+      if (summaryTime) summaryTime.textContent = timeValue;
+
+      const fee = methodFees[state.method] || "Free";
+      if (summaryFee)
+        summaryFee.innerHTML = 'Delivery / pickup fee: <strong>' + fee + "</strong>";
+    }
+
+    // ===== Validation & toast =====
+    function clearFieldError(key) {
+      const wrap = document.getElementById("wrap-" + key);
+      const err = document.getElementById("error-" + key);
+      if (wrap) wrap.classList.remove("error");
+      if (err) err.textContent = "";
+    }
+
+    function setFieldError(key, message) {
+      const wrap = document.getElementById("wrap-" + key);
+      const err = document.getElementById("error-" + key);
+      if (wrap) wrap.classList.add("error");
+      if (err) err.textContent = message;
+    }
+
+    function clearTimeError(methodKey) {
+      const idMap = {
+        home_delivery: "error-home_time",
+        locker_delivery: "error-locker_time",
+        garage_locker: "error-garage_time",
+      };
+      const id = idMap[methodKey];
+      if (!id) return;
+      const el = document.getElementById(id);
+      if (el) el.textContent = "";
+    }
+
+    function setTimeError(methodKey, message) {
+      const idMap = {
+        home_delivery: "error-home_time",
+        locker_delivery: "error-locker_time",
+        garage_locker: "error-garage_time",
+      };
+      const id = idMap[methodKey];
+      if (!id) return;
+      const el = document.getElementById(id);
+      if (el) el.textContent = message;
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      const text = document.getElementById("toast-text");
+      if (!toast || !text) return;
+      text.textContent = message;
+      toast.classList.add("visible");
+    }
+
+    function hideToast() {
+      const toast = document.getElementById("toast");
+      if (!toast) return;
+      toast.classList.remove("visible");
+    }
+
+    function validate() {
+      let valid = true;
+      hideToast();
+
+      clearFieldError("name");
+      clearFieldError("phone");
+      clearFieldError("address");
+      clearFieldError("locker");
+      clearTimeError("home_delivery");
+      clearTimeError("locker_delivery");
+      clearTimeError("garage_locker");
+
+      if (!state.name) {
+        setFieldError("name", "Please add a contact name.");
+        valid = false;
+      }
+      if (!state.phone) {
+        setFieldError(
+          "phone",
+          "Please add a phone number for quiet arrival texts."
+        );
+        valid = false;
+      }
+
+      if (state.method === "home_delivery") {
+        if (!state.userLocation) {
+          setFieldError(
+            "address",
+            "Please drag the blue pin on the map to your doorway or curb."
+          );
+          valid = false;
+        }
+        if (!state.timeSelections.home_delivery) {
+          setTimeError(
+            "home_delivery",
+            "Choose a delivery window for your courier."
+          );
+          valid = false;
+        }
+      }
+
+      if (state.method === "locker_delivery") {
+        if (!state.selectedLockerId) {
+          setFieldError("locker", "Please choose a Neighborhood Locker.");
+          valid = false;
+        }
+        if (!state.timeSelections.locker_delivery) {
+          setTimeError(
+            "locker_delivery",
+            "Choose a pickup window at the locker."
+          );
+          valid = false;
+        }
+      }
+
+      if (state.method === "garage_locker") {
+        if (!state.timeSelections.garage_locker) {
+          setTimeError(
+            "garage_locker",
+            "Choose an arrival slot for your GarageLocker pickup."
+          );
+          valid = false;
+        }
+      }
+
+      if (!valid) {
+        showToast("Please fix the highlighted fields before confirming.");
+      }
+
+      return valid;
+    }
+
+    // ===== Modal =====
+    function openModal() {
+      const backdrop = document.getElementById("modal-backdrop");
+      if (!backdrop) return;
+
+      const methodLabel = methodLabels[state.method];
+      const modalMethod = document.getElementById("modal-method");
+      const modalLocation = document.getElementById("modal-location");
+      const modalTime = document.getElementById("modal-time");
+      const modalContact = document.getElementById("modal-contact");
+
+      if (modalMethod) modalMethod.textContent = methodLabel;
+
+      let locationText = "";
+      if (state.method === "home_delivery") {
+        if (state.userLocation) {
+          locationText =
+            "Home near " +
+            state.userLocation.lat.toFixed(4) +
+            ", " +
+            state.userLocation.lng.toFixed(4);
+        } else {
+          locationText = "Home delivery pin (Austin)";
+        }
+      } else if (state.method === "locker_delivery") {
+        const locker = lockers.find((l) => l.id === state.selectedLockerId);
+        locationText = locker ? locker.name : "Neighborhood Locker (TBD)";
+      } else if (state.method === "garage_locker") {
+        locationText = "GarageLocker · 123 Oak Street, Austin, TX 78704";
+      }
+
+      if (modalLocation) modalLocation.textContent = locationText;
+      if (modalTime)
+        modalTime.textContent =
+          state.timeSelections[state.method] || "Window/slot set";
+      if (modalContact)
+        modalContact.textContent = (state.name || "—") + " · " + (state.phone || "—");
+
+      backdrop.classList.add("visible");
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById("modal-backdrop");
+      if (!backdrop) return;
+      backdrop.classList.remove("visible");
+    }
+
+    // ===== Init =====
+    document.addEventListener("DOMContentLoaded", () => {
+      initMap();
+      populateLockerUI();
+      initTabs();
+      initFormBindings();
+      updateSummary();
+
+      const confirmButton = document.getElementById("confirm-button");
+      if (confirmButton) {
+        confirmButton.addEventListener("click", () => {
+          if (!validate()) {
+            return;
+          }
+          openModal();
+        });
+      }
+
+      const toastClose = document.getElementById("toast-close");
+      if (toastClose) {
+        toastClose.addEventListener("click", hideToast);
+      }
+
+      const modalClose1 = document.getElementById("modal-close-1");
+      const modalClose2 = document.getElementById("modal-close-2");
+      const modalBackdrop = document.getElementById("modal-backdrop");
+      [modalClose1, modalClose2].forEach((btn) => {
+        if (btn) btn.addEventListener("click", closeModal);
+      });
+      if (modalBackdrop) {
+        modalBackdrop.addEventListener("click", (e) => {
+          if (e.target === modalBackdrop) {
+            closeModal();
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
